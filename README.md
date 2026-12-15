@@ -134,3 +134,85 @@ computer-health-monitor/
 ## License
 
 No license has been chosen yet.
+
+
+# Week 2 : System Health Monitor
+
+A small Python monitoring tool. Each check is a class that returns a clear **OK**, **WARN** or **FAIL** result. Thresholds live in a JSON config file, so you can change them without touching the code.
+
+## Features
+
+- Class-based checks that all share one `run()` method
+- Every check returns the same shape: `{name, status, detail}`
+- Thresholds and folders set in `config.json`
+- Coloured terminal output (green = OK, yellow = WARN, red = FAIL)
+- Run history saved to `history.json` (last 50 runs only)
+- `--summary` option that shows how many times each check failed
+
+## Checks
+
+| Check | What it does |
+|-------|--------------|
+| `DiskSpaceCheck` | Warns or fails when free disk space drops below a percentage |
+| `FolderSizeCheck` | Warns or fails when a folder grows past a size in MB |
+| `LargeFileCheck` | Finds the largest file in a folder and checks it against limits |
+| `FileAgeCheck` | Warns if a folder has no files newer than N days (good for backups) |
+
+## Requirements
+
+- Python 3.8+
+- No external libraries
+
+## Usage
+
+Run all checks:
+
+    python week2.py
+
+Show failure counts from past runs:
+
+    python week2.py --summary
+
+On first run, a default `config.json` is created automatically.
+
+## Configuration
+
+Edit `config.json`:
+
+    {
+      "history_limit": 50,
+      "checks": [
+        {"type": "disk", "path": ".", "warn_free_percent": 20, "fail_free_percent": 10},
+        {"type": "folder_size", "folder": "./data", "warn_mb": 500, "fail_mb": 1000},
+        {"type": "large_file", "folder": "./data", "warn_mb": 50, "fail_mb": 200},
+        {"type": "file_age", "folder": "./backups", "max_age_days": 7}
+      ]
+    }
+
+Tip: set an impossible threshold (e.g. `"fail_free_percent": 100`) to see a check show FAIL.
+
+## Example Output
+
+    [FAIL] Disk space (.): 4.0% free (warn<20%, fail<10%)
+    [OK  ] Folder size (.): 0.0 MB (warn>500, fail>1000)
+    [OK  ] Large files (.): largest 0.0 MB: ./config.json
+    [OK  ] File age (.): newest file is 0.0 days old (max 7)
+
+## Adding a New Check
+
+1. Write a class that extends `Check` and implements `run()`.
+2. Add one line to the `CHECK_TYPES` dictionary.
+3. Add an entry for it in `config.json`.
+
+The main loop never needs to change.
+
+## Project Structure
+
+    week2.py       # checks, config loading, history, CLI
+    config.json    # thresholds and folders to watch
+    history.json   # last 50 runs (auto-generated)
+
+## Notes
+
+- ANSI colours work in most terminals. On Windows, use Windows Terminal (the script also calls `os.system('')` to enable colours).
+- `history.json` never grows beyond the limit set in `history_limit`.
