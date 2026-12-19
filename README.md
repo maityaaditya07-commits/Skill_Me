@@ -311,4 +311,108 @@ https://www.wikipedia.org                               2      0.0%      419
 - Some sites (Wikipedia in the sample data) return `403` to the default `requests` user agent. Adding a `User-Agent` header would likely fix this.
 - To monitor continuously, run the script on a schedule with cron (Linux/macOS) or Task Scheduler (Windows).
 
+Week 4 : PySentinel
 
+A small Python website monitor. It checks a list of sites on a timer, raises an alert when one stays broken, logs every result to CSV, and publishes a self-refreshing HTML status page.
+
+## Features
+
+- **Checks**: response status, response time, and an optional "expected text" check per site
+- **Watch mode**: runs all checks in a loop every N seconds and stops cleanly on Ctrl+C
+- **Smart alerts**: a site must fail 2 times in a row before an alert fires (one blip is ignored), and a `RECOVERED` message follows when it is healthy again
+- **Alert log**: alerts print to the terminal and append to `alerts.log`
+- **Status page**: `status.html` is rewritten after every round (green OK, amber WARN, red FAIL), reloads itself, and opens in your browser on the first round
+- **History and report**: every check is appended to `uptime.csv`; `report` shows uptime % and average response time per site
+
+## Setup
+
+Requires Python 3.8+.
+
+```bash
+pip install -r requirements.txt
+```
+
+## Usage
+
+```bash
+python main.py                    # run every check once
+python main.py watch --every 60   # check every 60 seconds until Ctrl+C
+python main.py report             # uptime summary from uptime.csv
+```
+
+Extra `watch` options:
+
+| Option | Purpose |
+|---|---|
+| `--every N` | Seconds between rounds (default 60) |
+| `--rounds N` | Stop after N rounds (handy for demos) |
+| `--no-browser` | Don't open `status.html` automatically |
+
+Example alert output:
+
+```
+2026-12-19T18:44:00 ALERT https://example.invalid failed 2 times in a row: could not connect (bad address, DNS or network down)
+2026-12-19T18:46:00 RECOVERED https://example.invalid is OK again (200 in 312 ms)
+```
+
+<!-- Add your screenshots here:
+![Terminal](docs/terminal.png)
+![Status page](docs/status.png)
+-->
+
+## Configuration
+
+Edit `config.json`:
+
+```json
+{
+  "timeout_seconds": 5,
+  "slow_ms": 1000,
+  "alert_after": 2,
+  "sites": [
+    {"url": "https://example.com", "expect": "Example Domain"},
+    {"url": "https://this-site-does-not-exist-12345.invalid"}
+  ]
+}
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `timeout_seconds` | Give up on a request after this long | 5 |
+| `slow_ms` | Responses slower than this are `WARN` | 1000 |
+| `alert_after` | Consecutive failures before an alert | 2 |
+| `sites[].url` | Address to check | required |
+| `sites[].expect` | Text that must appear on the page (case-insensitive) | none |
+
+## Statuses
+
+| Status | Meaning |
+|---|---|
+| `OK` | 2xx response, expected text found, within `slow_ms` |
+| `WARN` | Up but slower than `slow_ms` (counts as up) |
+| `FAIL` | Timeout, connection error, non-2xx status, or expected text missing |
+
+Only `FAIL` counts toward alerts. The `uptime.csv` columns are `time, url, status_code, response_ms, status`.
+
+## Running the tests
+
+```bash
+pip install pytest
+pytest main.py
+```
+
+The tests live at the bottom of `main.py` and cover the status thresholds, the alert counter, the uptime maths, the status page, and `WebsiteCheck` failures. `requests.get` is faked with `unittest.mock.patch`, so no test touches the internet.
+
+## Project layout
+
+```
+main.py           monitor, alerts, report, status page and tests (one file)
+config.json       sites and thresholds
+uptime.csv        results history (created on first run)
+alerts.log        alert history (created on first alert)
+status.html       latest status page (rewritten each round)
+```
+
+## Notes
+
+- Some sites (Wikipedia in the sample data) return `403` to the default `requests` user agent, so they show as `FAIL`. Adding a `User-Agent` header in `WebsiteCheck.run` would likely fix that.
