@@ -1,0 +1,12 @@
+{
+  "timeout_seconds": 5,
+  "slow_ms": 1000,
+  "sites": [
+    {"url": "https://example.com", "expect": "Example Domain"},
+    {"url": "https://www.python.org", "expect": "Python"},
+    {"url": "https://github.com", "expect": "GitHub"},
+    {"url": "https://www.wikipedia.org", "expect": "Wikipedia"},
+    {"url": "https://requests.readthedocs.io", "expect": "Requests"},
+    {"url": "https://this-site-does-not-exist-12345.invalid"}
+  ]
+}

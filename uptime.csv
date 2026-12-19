@@ -1,0 +1,13 @@
+time,url,status_code,response_ms,status
+2026-12-17T16:56:03,https://example.com,200,1582,WARN
+2026-12-17T16:56:04,https://www.python.org,200,316,OK
+2026-12-17T16:56:04,https://github.com,200,577,OK
+2026-12-17T16:56:04,https://www.wikipedia.org,403,363,FAIL
+2026-12-17T16:56:05,https://requests.readthedocs.io,200,974,OK
+2026-12-17T16:56:06,https://this-site-does-not-exist-12345.invalid,,,FAIL
+2026-12-17T16:56:29,https://example.com,200,374,OK
+2026-12-17T16:56:29,https://www.python.org,200,298,OK
+2026-12-17T16:56:30,https://github.com,200,668,OK
+2026-12-17T16:56:31,https://www.wikipedia.org,403,475,FAIL
+2026-12-17T16:56:31,https://requests.readthedocs.io,200,379,OK
+2026-12-17T16:56:31,https://this-site-does-not-exist-12345.invalid,,,FAIL
