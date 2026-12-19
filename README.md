@@ -216,3 +216,99 @@ The main loop never needs to change.
 
 - ANSI colours work in most terminals. On Windows, use Windows Terminal (the script also calls `os.system('')` to enable colours).
 - `history.json` never grows beyond the limit set in `history_limit`.
+
+Week 3 : Website Uptime Monitor
+
+A small Python script that checks whether a list of websites is up, how fast they respond, and whether the page actually contains what you expect. Every check is logged to a CSV file, and a built-in report summarises uptime per site.
+
+## Features
+
+- Checks each URL once per run and prints a one-line result
+- Classifies each check as `OK`, `WARN` (slow) or `FAIL`
+- Optional content check: fails if an expected word is missing from the page
+- Handles timeouts, DNS/connection errors and bad HTTP status codes without crashing
+- Appends results to `uptime.csv` (header written automatically)
+- `--report` prints checks, uptime % and average response time per site
+
+## Requirements
+
+- Python 3.8+
+- [`requests`](https://requests.readthedocs.io): `pip install requests`
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `week3.py` | The monitor and report script |
+| `config.json` | Sites to check and thresholds |
+| `uptime.csv` | Results log, created on first run |
+
+## Configuration
+
+Edit `config.json`:
+
+```json
+{
+  "timeout_seconds": 5,
+  "slow_ms": 1000,
+  "sites": [
+    {"url": "https://example.com", "expect": "Example Domain"},
+    {"url": "https://this-site-does-not-exist-12345.invalid"}
+  ]
+}
+```
+
+- `timeout_seconds`: give up on a request after this long
+- `slow_ms`: responses slower than this are flagged `WARN`
+- `sites[].url`: the address to check
+- `sites[].expect` (optional): text that must appear on the page, case-insensitive
+
+## Usage
+
+Run all checks:
+
+```bash
+python week3.py
+```
+
+Example output:
+
+```
+[OK  ] https://www.python.org - 200 in 316 ms
+[FAIL] https://www.wikipedia.org - bad status 403 Forbidden
+[FAIL] https://this-site-does-not-exist-12345.invalid - could not connect (bad address, DNS or network down)
+```
+
+Show the summary report from `uptime.csv`:
+
+```bash
+python week3.py --report
+```
+
+```
+URL                                                Checks   Uptime   Avg ms
+https://example.com                                     2    100.0%      978
+https://www.wikipedia.org                               2      0.0%      419
+```
+
+## How statuses work
+
+| Status | Meaning |
+|---|---|
+| `OK` | 2xx response, expected text found (if set), within `slow_ms` |
+| `WARN` | Site is up but slower than `slow_ms` |
+| `FAIL` | Timeout, connection error, non-2xx status, or expected text missing |
+
+`WARN` counts as up in the uptime percentage; `FAIL` does not.
+
+## CSV format
+
+`uptime.csv` columns: `time`, `url`, `status_code`, `response_ms`, `status`. The human-readable `detail` message is shown in the console only and is not saved.
+
+## Notes
+
+- The last site in the sample config is deliberately invalid, so you can see a `FAIL` case.
+- Some sites (Wikipedia in the sample data) return `403` to the default `requests` user agent. Adding a `User-Agent` header would likely fix this.
+- To monitor continuously, run the script on a schedule with cron (Linux/macOS) or Task Scheduler (Windows).
+
+
